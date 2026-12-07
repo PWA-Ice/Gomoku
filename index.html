@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#2e7d32">
+  <meta name="description" content="Gomoku - Cờ Caro trực tuyến và ngoại tuyến">
+  <title>Gomoku Garden</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232e7d32'/%3E%3Ccircle cx='35' cy='35' r='18' fill='%231b1b1b'/%3E%3Ccircle cx='68' cy='65' r='18' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" data-page="home"><span class="brand-mark">●</span> Gomoku Garden</a>
+    <nav class="main-nav" aria-label="Điều hướng">
+      <button data-page="home" class="nav-link active">Trang chủ</button>
+      <button data-page="leaderboard" class="nav-link protected">Xếp hạng</button>
+      <button data-page="admin" class="nav-link admin-only hidden">Quản trị</button>
+      <button data-page="settings" class="nav-link protected">Cài đặt</button>
+    </nav>
+    <div class="account-area">
+      <span id="connectionState" class="connection"><i></i> Ngoại tuyến</span>
+      <button id="accountButton" class="account-button">Đăng nhập</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="homePage" class="page active">
+      <div class="hero">
+        <div>
+          <span class="eyebrow">GOMOKU • THINK • CONNECT</span>
+          <h1>Mỗi nước đi<br><em>một chiến thuật.</em></h1>
+          <p>Thử sức cùng bạn bè, đấu với AI hoặc bước vào đấu trường trực tuyến.</p>
+        </div>
+        <div class="hero-board" aria-hidden="true">
+          <span class="stone black"></span><span class="stone white"></span><span class="stone black"></span>
+          <span class="stone white"></span><span class="stone black"></span><span class="stone white"></span>
+          <span class="stone black"></span><span class="stone white"></span><span class="stone black"></span>
+        </div>
+      </div>
+
+      <div class="section-heading"><div><span class="eyebrow">CHỌN CHẾ ĐỘ</span><h2>Bắt đầu trận đấu</h2></div></div>
+      <div class="mode-grid">
+        <article class="mode-card">
+          <div class="mode-icon">♟</div><h3>Đấu với bạn</h3>
+          <p>Hai người chơi luân phiên trên cùng thiết bị.</p>
+          <button class="btn btn-primary" id="localPlayBtn">Chơi cùng bạn</button>
+        </article>
+        <article class="mode-card">
+          <div class="mode-icon">✦</div><h3>Đấu với AI</h3>
+          <p>Chọn độ khó và thử thách chiến thuật của bạn.</p>
+          <label class="sr-only" for="aiDifficulty">Độ khó AI</label>
+          <select id="aiDifficulty" class="field"><option value="easy">Dễ</option><option value="medium" selected>Trung bình</option><option value="hard">Khó</option></select>
+          <button class="btn btn-primary" id="aiPlayBtn">Đấu với AI</button>
+        </article>
+        <article class="mode-card online-card">
+          <div class="mode-icon">⌁</div><h3>Ghép trực tuyến</h3>
+          <p>Tìm đối thủ ngẫu nhiên. Thắng trận được cộng 10 điểm.</p>
+          <button class="btn btn-primary protected-action" data-action="matchmaking">Ghép ngay</button>
+        </article>
+        <article class="mode-card">
+          <div class="mode-icon">⌂</div><h3>Phòng riêng</h3>
+          <p>Tạo phòng và chia sẻ mã 6 ký tự hoặc nhập mã để tham gia.</p>
+          <div class="room-actions"><button class="btn btn-primary protected-action" data-action="create-room">Tạo phòng</button></div>
+          <div class="inline-field"><input id="roomCodeInput" class="field" maxlength="6" placeholder="Mã phòng 6 ký tự" autocomplete="off"><button id="joinRoomBtn" class="btn btn-soft protected-action" data-action="join-room">Vào</button></div>
+        </article>
+        <article class="mode-card">
+          <div class="mode-icon">⌕</div><h3>Tìm đối thủ</h3>
+          <p>Tìm người chơi bằng ID game hoặc họ tên.</p>
+          <div class="inline-field"><input id="playerSearch" class="field" placeholder="@id hoặc tên"><button id="searchPlayerBtn" class="btn btn-soft protected-action" data-action="search-player">Tìm</button></div>
+          <div id="playerSearchResults" class="search-results"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="gamePage" class="page">
+      <div class="game-top">
+        <button class="btn btn-soft" id="backHomeBtn">← Trang chủ</button>
+        <div class="game-status" id="gameStatus">Sẵn sàng</div>
+        <div class="turn-clock"><span id="turnClock">45</span><small>GIÂY</small></div>
+      </div>
+      <div id="countdown" class="countdown hidden">3</div>
+      <div class="players-strip">
+        <div class="player-chip" id="playerBlack"><span class="avatar">●</span><div><b id="blackName">Người chơi 1</b><small id="blackSymbol">Quân Đen</small></div></div>
+        <div class="vs">VS</div>
+        <div class="player-chip" id="playerWhite"><span class="avatar white-avatar">●</span><div><b id="whiteName">Người chơi 2</b><small id="whiteSymbol">Quân Trắng</small></div></div>
+      </div>
+      <div class="board-wrap"><div id="board" class="board" role="grid" aria-label="Bàn cờ Gomoku"></div></div>
+      <div class="game-controls">
+        <button class="btn btn-soft" id="undoBtn">↶ Hoàn tác <span id="undoLeft">2</span></button>
+        <button class="btn btn-soft" id="drawBtn">Cầu hòa</button>
+        <button class="btn btn-danger" id="resignBtn">Xin thua</button>
+      </div>
+      <p class="game-hint" id="gameHint">Đến lượt quân Đen.</p>
+    </section>
+
+    <section id="leaderboardPage" class="page">
+      <div class="section-heading"><div><span class="eyebrow">ĐẤU TRƯỜNG</span><h2>Bảng xếp hạng</h2><p>Chỉ tính các trận đấu trực tuyến.</p></div></div>
+      <div class="tabs"><button class="tab active" data-rank="score">Theo điểm</button><button class="tab" data-rank="wins">Theo số trận thắng</button></div>
+      <div id="leaderboardList" class="panel"><p class="muted">Đang tải bảng xếp hạng...</p></div>
+    </section>
+
+    <section id="settingsPage" class="page">
+      <div class="section-heading"><div><span class="eyebrow">TÀI KHOẢN</span><h2>Cài đặt</h2></div></div>
+      <div class="settings-grid">
+        <form id="profileForm" class="panel form-stack">
+          <h3>Thông tin cá nhân</h3>
+          <label>Họ tên<input id="settingName" class="field" maxlength="60" required></label>
+          <label>ID game<input id="settingGameId" class="field" pattern="@[A-Za-z0-9_]{3,20}" required></label>
+          <label>Avatar URL (hoặc chọn ảnh)<input id="settingAvatarUrl" class="field" placeholder="https://..."></label>
+          <label>Tải ảnh avatar<input id="settingAvatarFile" class="field" type="file" accept="image/*"></label>
+          <button class="btn btn-primary">Lưu thay đổi</button>
+        </form>
+        <form id="passwordForm" class="panel form-stack">
+          <h3>Đổi mật khẩu</h3>
+          <label>Mật khẩu hiện tại<input id="oldPassword" class="field" type="password" required></label>
+          <label>Mật khẩu mới<input id="newPassword" class="field" type="password" minlength="8" required></label>
+          <button class="btn btn-primary">Cập nhật mật khẩu</button>
+        </form>
+        <div class="panel form-stack">
+          <h3>Cài đặt ứng dụng</h3><p class="muted">Cài Gomoku Garden để chơi như một ứng dụng.</p>
+          <button id="installButton" class="btn btn-primary">Tải App / Cài đặt</button>
+          <button id="iosHelpButton" class="btn btn-soft">Hướng dẫn iPhone / iPad</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="adminPage" class="page">
+      <div class="section-heading"><div><span class="eyebrow">ADMIN</span><h2>Quản trị người chơi</h2></div></div>
+      <div class="panel"><div class="inline-field"><input id="adminSearch" class="field" placeholder="Tìm theo tên hoặc ID"><button id="adminSearchBtn" class="btn btn-soft">Tìm</button></div><div id="adminPlayers"></div></div>
+    </section>
+  </main>
+
+  <div id="modalRoot" class="modal-root hidden" aria-live="polite"></div>
+  <div id="toastRoot" class="toast-root"></div>
+
+  <footer class="footer">Gomoku Garden <span>•</span> Chơi đẹp, nghĩ sâu.</footer>
+  <script type="module" src="./ui.js"></script>
+</body>
+</html>
